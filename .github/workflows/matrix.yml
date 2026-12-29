@@ -1,0 +1,27 @@
+name: matrix-test
+on: [push, workflow_dispatch]
+jobs:
+  spec:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Spec
+        shell: bash
+        run: |
+          mkdir -p out
+          {
+            echo "os=${{ matrix.os }}"
+            uname -a || true
+            echo "arch=$(uname -m)"
+            python3 -c "import os,platform; print('cpu_count=',os.cpu_count()); print(platform.platform()); print(platform.machine())" || python -c "import os,platform; print(os.cpu_count(), platform.platform(), platform.machine())"
+            df -h . || true
+            date -u +%FT%TZ
+          } | tee out/spec-${{ matrix.os }}.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spec-${{ matrix.os }}
+          path: out/
